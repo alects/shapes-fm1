@@ -1,0 +1,14 @@
+# Keys & feelings: the key's notes are lit dim on the keys, home brighter; every key plays a note in the key
+wait 300
+press HOME
+wait 700
+turn ALGO 4
+release HOME
+wait 1500
+expect game 4
+expect dim >5
+leds
+tapkey 1
+wait 400
+expect tines >0
+shot keys.png

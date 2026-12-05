@@ -1,0 +1,38 @@
+# Shapes on the simulated FM-1: boot, keys sound on the kalimba, the ring names a chord, the screen is pushed
+wait 600
+shot boot.png
+expect game 0
+expect theme 0
+wav play.wav
+# C E G (MIDI 60 64 67: keys 7 11 14)
+key 7 down
+wait 120
+key 11 down
+wait 120
+key 14 down
+wait 600
+expect tines >2
+expect chords >0
+expect lit >2
+shot chord.png
+key 7 up
+key 11 up
+key 14 up
+wait 1500
+expect peak_db_max -0.5
+expect peak_db_min -40
+leds
+# the child's knob turns the shape; EDIT mirrors it
+key 7 down
+key 11 down
+key 14 down
+turn K1 2
+wait 300
+tap EDIT
+wait 300
+shot turned.png
+key 7 up
+key 11 up
+key 14 up
+wait 800
+wavstop

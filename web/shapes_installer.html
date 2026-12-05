@@ -1,13 +1,13 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
      Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-     FoMni-1: Felucca's installer page (web/index_pkg.html, by way of X0X), branded for FoMni-1, English first.
+     Shapes: Felucca's installer page (web/index_pkg.html, by way of X0X and FoMni), branded for Shapes, English first.
      tools/make_pages.py inlines fm1pkg.js and fm1ota.js and the package's metadata. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install · FoMni-1</title>
+<title>Install · Shapes</title>
 <style>
   /* light: the coral and the dim brown darkened just enough for 4.5:1 on the cream (and white on the coral) */
   :root { --bg: #faf4e8; --fg: #48392f; --dim: #6e5c4b; --accent: #b84a1e; --on-accent: #fff; --bad: #a3271b; --focus: #1f6fd1; }
@@ -42,13 +42,13 @@
 <body>
 <main>
   <button type="button" class="lang" id="lang" lang="ja">日本語</button>
-  <h1>Install FoMni-1</h1>
+  <h1>Install Shapes</h1>
   <p data-t="intro">Connect the FM-1 by USB, then press Install. It works in Chrome or Edge; the browser asks once to allow MIDI: allow it.</p>
   <p data-t="warn">Do not unplug the USB cable while writing.</p>
   <p class="small" data-t="direct"></p>
   <p class="small" data-t="beta"></p>
   <p class="small"><span data-t="brick"></span>
-    <a href="https://github.com/charlesvestal/fm1-fomni/blob/main/BUILDING.md#install" data-t="bricklink">recovering an FM-1 that won't start</a></p>
+    <a href="__REPO__/blob/main/BUILDING.md#install" data-t="bricklink">recovering an FM-1 that won't start</a></p>
   <p class="small" data-t="back"></p>
   <p class="small"><a href="https://www.m-vave.com/download" target="_blank" rel="noopener">www.m-vave.com/download<span class="sr" data-t="newtab"> (opens in a new tab)</span></a></p>
   <p><button type="button" id="go" disabled data-t="install">Install</button></p>
@@ -65,13 +65,13 @@
     <li data-t="stock3"></li>
   </ol>
   <p><button type="button" id="stockgo" disabled data-t="stockinstall">Install the stock firmware</button></p>
-  <p><a href="../" data-t="manual">Back to FoMni-1</a></p>
+  <p><a href="../" data-t="manual">Back to Shapes</a></p>
 </main>
 <footer>
-  <p class="small">FoMni-1 is built on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments<span class="sr" data-t="newtab"> (opens in a new tab)</span></a>,
-    by way of X0X, with the rhythms, waves and sounds of Jan125's Chordian (CC0).<br>
-    Fonts: Barlow Semi Condensed (SIL OFL 1.1). Omnichord is a trademark of Suzuki; M-VAVE and FM-1 are trademarks of their respective owners.<br>
-    <span data-t="license"></span> <a href="https://github.com/charlesvestal/fm1-fomni" target="_blank" rel="noopener">github.com/charlesvestal/fm1-fomni<span class="sr" data-t="newtab"> (opens in a new tab)</span></a></p>
+  <p class="small">Shapes is built on FoMni by Charles Vestal and FiMba-1 by jadamsowers, on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments<span class="sr" data-t="newtab"> (opens in a new tab)</span></a>,
+    by way of X0X, with the waves and envelopes of Jan125's Chordian (CC0).<br>
+    Fonts: Barlow Semi Condensed (SIL OFL 1.1). M-VAVE and FM-1 are trademarks of their respective owners.<br>
+    <span data-t="license"></span> <a href="__REPO__" target="_blank" rel="noopener">__REPO__<span class="sr" data-t="newtab"> (opens in a new tab)</span></a></p>
 </footer>
 <script type="module">
 /*LIB*/
@@ -82,14 +82,14 @@ const TEXT = {
     newtab: "（新しいタブで開きます）", progress: "進行状況", pct: " {n}%",
     warn: "書き込み中は USB を抜かないでください。",
     install: "インストール", other: "English",
-    manual: "FoMni-1 のページへ",
+    manual: "Shapes のページへ",
     direct: "USB ケーブルはパソコンに直接つないでください。Probe や Transporter などの機材は不要です。",
     brick: "万一 FM-1 が起動しなくなった場合は、Mac から標準ファームウェアに戻せます:",
     bricklink: "起動しない FM-1 の復旧（英語）",
     beta: "これはベータ版で、不安定な場合があります。このカスタムファームウェアを使ったことで FM-1 が壊れたり不具合が起きたりしても、作者は一切の責任を負いません。自己責任でお使いください。",
     back: "公式ファームウェアに戻すには、このページ下の「純正ファームウェアに戻す」か、M-VAVE 公式のアップデーター M-UPGRADE（Downloads → PC Software → M-UPGRADE）を使います。M-UPGRADE 3.11 はこのページのバージョンを見つけますが、それより古いバージョンは見つけられません（「A USB MIDI device is present but did not answer」と表示されます）。その場合はこのページ下のボタンを使ってください。",
     stockh: "純正ファームウェアに戻す",
-    stockwhy: "M-VAVE の FM-1 ファームウェア（V15 または V16）を、FoMni-1（またはそのセーフモード）から同じ USB ケーブルで書き込みます。FoMni-1 で保存したコードと音色は消えることがあります。",
+    stockwhy: "M-VAVE の FM-1 ファームウェア（V15 または V16）を、Shapes（またはそのセーフモード）から同じ USB ケーブルで書き込みます。Shapes で保存した設定は消えることがあります。",
     stock1: "M-VAVE の FM-1 ファームウェアをダウンロード:",
     stock1b: "FM-1 が受け付けない場合は V15（Internet Archive）:",
     stock2: "ダウンロードしたファイルを選ぶ:",
@@ -119,14 +119,14 @@ const TEXT = {
     newtab: " (opens in a new tab)", progress: "Progress", pct: ", {n} percent",
     warn: "Do not unplug the USB cable while writing.",
     install: "Install", other: "日本語",
-    manual: "Back to FoMni-1",
+    manual: "Back to Shapes",
     direct: "Connect the USB cable directly to the computer. No probe or Transporter is needed.",
     brick: "If the FM-1 no longer starts, a Mac can put the stock firmware back:",
     bricklink: "recovering an FM-1 that won't start",
     beta: "This is a beta and may be unstable. The author accepts no responsibility if your FM-1 is damaged or misbehaves because of this custom firmware. Use it at your own risk.",
     back: "To go back to the official firmware, use \"Back to the stock firmware\" below, or M-VAVE's own updater, M-UPGRADE (Downloads → PC Software → M-UPGRADE). M-UPGRADE 3.11 finds the version on this page, not older ones (it says \"A USB MIDI device is present but did not answer\"): use the button below for those.",
     stockh: "Back to the stock firmware",
-    stockwhy: "This writes M-VAVE's own FM-1 firmware (V15 or V16) back, from FoMni-1 (or its safe mode, X0X or Felucca) over the same USB cable. Chords and sounds saved in FoMni-1 may be lost.",
+    stockwhy: "This writes M-VAVE's own FM-1 firmware (V15 or V16) back, from Shapes (or its safe mode, X0X or Felucca) over the same USB cable. Settings and her sky saved in Shapes may be lost.",
     stock1: "Download M-VAVE's FM-1 firmware:",
     stock1b: "If the FM-1 doesn't take it, V15 (Internet Archive):",
     stock2: "Choose the file you downloaded:",
@@ -201,7 +201,7 @@ window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault
     const pkg = new Uint8Array(await r.arrayBuffer());
     if (productOf(pkg) !== meta.product) { sayK("badpkg"); return; }
     image = logicalImage(pkg);
-    say(`FoMni-1 ${meta.version}`);
+    say(`Shapes ${meta.version}`);
     $("go").disabled = false;
   } catch (e) { sayK("loadfail", e.message); }
 })();

@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")/.."
 V="${1:?usage: tools/publish_pages.sh VERSION}"
-PKG="build/omni-$V.fwsc"
+PKG="build/shapes-$V.fwsc"
 [ -f "$PKG" ] || { echo "no $PKG: run ./build.sh --release $V first"; exit 1; }
 OM_VERSION="$V" sh web/emu/build.sh
 python3 tools/make_pages.py "$PKG" "$V" build/pages

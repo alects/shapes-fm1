@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# FoMni-1's release: built from source on GitHub by the shared FM-1 builder, its packages signed with build
+# Shapes' release (FoMni's workflow): built from source on GitHub by the shared FM-1 builder, its packages signed with build
 # provenance (BUILDING.md, Publishing a release). As MONK-1's, after X0X's (charlesvestal/fm1-x0x#25, by Kerem
 # Kilic) and Melodee's (keremimo/melodee 4f5fb6d).
 name: Build and attest firmware
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: omni-release-${{ github.ref }}
+  group: shapes-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
             [[ "$draft" == true ]] || { echo 'Refusing to rebuild a public release'; exit 1; }
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
-              --title "FoMni-1 $version" --generate-notes "${flags[@]}"
+              --title "Shapes $version" --generate-notes "${flags[@]}"
           fi
 
   firmware:
@@ -61,18 +61,18 @@ jobs:
         if [[ "$GITHUB_REF" == refs/tags/* ]]; then
           version=${GITHUB_REF_NAME#v}
           ./build.sh --release "$version"
-          cp "build/omni-$version.fwsc" build/release-assets/
-          cp build/omni.bin "build/release-assets/omni-$version-app.bin"
-          # (the tests check the update path against build/omni.fwsc: there, the release package itself)
-          cp "build/omni-$version.fwsc" build/omni.fwsc
+          cp "build/shapes-$version.fwsc" build/release-assets/
+          cp build/shapes.bin "build/release-assets/shapes-$version-app.bin"
+          # (the tests check the update path against build/shapes.fwsc: there, the release package itself)
+          cp "build/shapes-$version.fwsc" build/shapes.fwsc
         else
           ./build.sh
-          cp build/omni.fwsc build/release-assets/
-          cp build/omni.bin build/release-assets/omni-app.bin
+          cp build/shapes.fwsc build/release-assets/
+          cp build/shapes.bin build/release-assets/shapes-app.bin
         fi
       test: |
         set -euo pipefail
-        [ -f build/omni.fwsc ]
+        [ -f build/shapes.fwsc ]
         sh tests/run_tests.sh
       packages: build/release-assets/*
 

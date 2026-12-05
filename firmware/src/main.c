@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* OMNI firmware for the M-VAVE FM-1: one compilation unit for the platform and the app
+/* Shapes for the M-VAVE FM-1 (on FoMni's platform): one compilation unit for the platform and the app
  * (Felucca's layout, as X0X: the HAL is header-only, so everything that touches it is here).
- * The instrument (dsp/omni.c) is a separate unit compiled at -O2 by tools/build.py; this one is
- * -Os. Order matters. */
+ * The sound (dsp/kalimba.c, dsp/band.c) and the toy (shapes/*.c) are separate units compiled by tools/build.py;
+ * this one is -Os. Order matters. */
 #include <stdint.h>
 #include "fm1_time.h"
 #include "fm1_sys.h"
@@ -38,7 +38,7 @@ static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ?
 #endif
 #define FELUCCA_UAC OM_UAC
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "FM-1_800"     /* package identity (tools/build.py) */
+#define FELUCCA_ID "FM-1_730"     /* package identity (tools/build.py) */
 #endif
 #include "usb.c"
 #ifndef OM_TRS
@@ -124,9 +124,9 @@ static void ota_commit(const uint8_t *parm)
 }
 
 #include "app/app.h"
-#define ANN_NAME "FoMni-1 " OM_VERSION
+#define ANN_NAME "Shapes " OM_VERSION
 #define ANN_DATA OM_POOL
-#include "ann_words.h"            /* the link to FoMni's words file (tools/gen_words.py, from firmware/words.tsv) */
+#include "ann_words.h"            /* the link to Shapes' words file (tools/gen_words.py, from firmware/words.tsv) */
 #include "announce.c"             /* the screen as text for a screen reader (fm1-reader) */
 static int ann_wire_send(const uint8_t *p, uint32_t n)   /* never waits: no room (nobody reading), not sent */
 {

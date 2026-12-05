@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Play in the browser · FoMni-1</title>
-<meta name="description" content="Play FoMni-1, a chord harp firmware for the M-VAVE FM-1 inspired by the Omnichord, in your browser: the same code the FM-1 runs.">
+<title>Play in the browser · Shapes</title>
+<meta name="description" content="Play Shapes, a calm music toy firmware for the M-VAVE FM-1, in your browser: the same code the FM-1 runs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
@@ -46,6 +46,8 @@ a { color: var(--accent); }
 .keyface { transition: fill .06s; }
 .lit .keyface.white { fill: #f6b48e; }
 .lit .keyface.black { fill: #4cc3b6; }
+.dim .keyface.white { fill: #e7cbb9; }
+.dim .keyface.black { fill: #93bdb7; }
 .start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 11, 13, .55); border-radius: 4.4% / 6.9%; }
 .start button { font: 600 1.25rem "Barlow Semi Condensed", "Barlow", sans-serif; letter-spacing: .04em; padding: .7em 1.6em;
                 border-radius: 999px; border: 0; background: #f28a5a; color: #2a140a; cursor: pointer; }
@@ -81,9 +83,9 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
 </head>
 <body>
 <header>
-  <h1>FoMni-1</h1>
-  <p>a chord harp for the FM-1, in the browser: the same code the FM-1 runs</p>
-  <nav aria-label="FoMni-1"><a href="../">About</a><a href="../install/">Install</a><a href="https://github.com/charlesvestal/fm1-fomni">Source</a></nav>
+  <h1>Shapes</h1>
+  <p>a calm music toy for the FM-1, in the browser: the same code the FM-1 runs</p>
+  <nav aria-label="Shapes"><a href="../">About</a><a href="../install/">Install</a><a href="@REPO@">Source</a></nav>
 </header>
 <main>
 <h2 class="sr">The FM-1</h2>
@@ -96,7 +98,7 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
   <div class="start" id="start"><button type="button" id="go">Switch on</button></div>
 </div>
 </div>
-<p id="panel-keys" class="sr">Tab moves through the knobs, the buttons, the chord keys and the strum keys. Arrow keys turn a knob,
+<p id="panel-keys" class="sr">Tab moves through the knobs, the buttons and the keys. Arrow keys turn a knob,
   Page Up and Page Down faster. Space or Enter holds a button or key down while you hold it; Shift and Enter keeps a button down
   until you press it again.</p>
 
@@ -106,7 +108,7 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
   <button id="mute" type="button" aria-pressed="false">Mute</button>
   <span class="cpu" id="cpu"></span>
   <button id="reset" type="button" aria-describedby="reset-why">Factory reset</button>
-  <span id="reset-why" class="sr">Forget your chords and sound, and start again from the factory settings</span>
+  <span id="reset-why" class="sr">Forget the settings and her sky, and start again from the factory settings</span>
 </div>
 
 <section class="speak" aria-labelledby="h-speak">
@@ -123,7 +125,7 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
     <button type="button" id="again" disabled>Say it again</button>
     <label><input type="checkbox" id="shortcuts" checked> Keyboard shortcuts on the panel</label>
   </div>
-  <p class="note">FoMni-1 tells a screen reader what its screen shows, the way the FM-1 tells the
+  <p class="note">Shapes tells a screen reader what its screen shows, the way the FM-1 tells the
     <a href="https://charlesvestal.github.io/fm1-reader/">FM-1 Screen Reader</a>: pages, knobs as they turn, chords.
     Your screen reader reads it while this page is in front; this page's voice
     (<a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a>, running in the page) reads it without one.</p>
@@ -134,40 +136,39 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
 
 <section class="help">
   <div>
-    <h2>Buttons</h2>
+    <h2>For her</h2>
     <ul>
-      <li><b>White keys</b> strum, <b>black keys</b> pick the chord.</li>
-      <li><b>ENV</b> held: minor chord. <b>LFO</b> held: 7th. Both: m7.</li>
-      <li><b>ARP</b> chord hold: the chord keeps playing after you let go.</li>
-      <li><b>PLAY</b> rhythm on / off. <b>REC</b> sync start: the rhythm waits for your first chord.</li>
-      <li><b>OCT−</b> / <b>OCT+</b> move the strings an octave.</li>
-      <li>Pages: <b>HOME</b> play, <b>SEQ</b> rhythm, <b>FX</b> sound, <b>SEL</b> chords (press a black key, then turn KNOB 1 and 2 to change it), <b>GLO</b> setup. <b>EDIT</b> steps through them.</li>
-      <li><b>SELECT</b> tempo, <b>ALGORITHM</b> rhythm, <b>PRESETS</b> transpose, <b>KNOB 1–4</b> the values on the screen. <b>SAVE</b> saves.</li>
+      <li><b>Every key</b> plays, a kalimba tine. The ring shows the notes; held together, they make a shape and the chord's name.</li>
+      <li>The friend in the middle answers on the harp. In the games a band joins in under her.</li>
+      <li><b>KNOB 1</b> turns the shape, <b>EDIT</b> mirrors it (major and minor), in free play.</li>
     </ul>
   </div>
   <div>
-    <h2>Mouse and touch</h2>
+    <h2>For grown-ups: hold HOME</h2>
     <ul>
-      <li>Drag a knob up or down, or use the scroll wheel over it.</li>
-      <li>Click or touch buttons and keys. Drag across the white keys to strum. Several fingers at once work on a touch screen.</li>
-      <li>Combinations with a mouse: <kbd>Shift</kbd>-click (or right-click) a button to hold it down, click again to let go.</li>
+      <li>A band at the bottom shows what you change. Let HOME go and it is saved.</li>
+      <li><b>ALGORITHM</b> the game (free play, songs, shapes, play along, keys, goodnight). <b>PRESETS</b> the song, or the feeling.
+        <b>SELECT</b> the home note (keys) or the tempo.</li>
+      <li><b>KNOB 1</b> ring or staff, <b>KNOB 2</b> theme, <b>KNOB 3</b> the kalimba's tines, <b>KNOB 4</b> the band's level.</li>
+      <li><b>ARP</b> chord keys, <b>SEQ</b> tune or chords, <b>SEL</b> any key or follow the lights, <b>REC</b> play along waits or keeps going,
+        <b>PLAY</b> click, <b>EDIT</b> C D E or Do Re Mi, <b>GLO</b> map, <b>FX</b> the friend answers, <b>ENV</b> key lights, <b>LFO</b> clef,
+        <b>OCT− OCT+</b> the loudest it can go.</li>
     </ul>
   </div>
   <div>
-    <h2>Keyboard</h2>
+    <h2>Mouse, touch and keyboard</h2>
     <ul>
-      <li><kbd>Tab</kbd> moves through the panel: the knobs, the buttons, the chord keys, the strum keys. Each says its name, and a lit button says so.</li>
-      <li>On a knob: <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>←</kbd> <kbd>→</kbd>) turn it, <kbd>Page Up</kbd> <kbd>Page Down</kbd> faster.</li>
-      <li>On a button or key: <kbd>Space</kbd> or <kbd>Enter</kbd> holds it down while you hold the key. <kbd>Shift</kbd>+<kbd>Enter</kbd> keeps a button down until you press it again.</li>
-      <li>Shortcuts, while the panel has focus (turn them off above): strum keys (white) 1–8: <kbd>Q</kbd>–<kbd>I</kbd>, 9–16: <kbd>A</kbd>–<kbd>K</kbd>. Chord keys (black) 1–11: <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd>.</li>
-      <li>Hold <kbd>Shift</kbd> (ENV) for a minor chord, <kbd>/</kbd> (LFO) for a 7th, both for an m7.</li>
-      <li><kbd>P</kbd> PLAY, <kbd>O</kbd> REC (sync start), <kbd>Esc</kbd> HOME, <kbd>Z</kbd> / <kbd>X</kbd> OCT− / OCT+, <kbd>↑</kbd> <kbd>↓</kbd> on a button or key turn SELECT.</li>
+      <li>Drag a knob up or down, or use the scroll wheel over it. Click or touch buttons and keys; several fingers work on a touch screen.</li>
+      <li><kbd>Shift</kbd>-click (or right-click) a button to hold it down (HOME, say), click again to let go.</li>
+      <li><kbd>Tab</kbd> moves through the panel. On a knob <kbd>↑</kbd> <kbd>↓</kbd> turn it; on a button or key <kbd>Space</kbd> holds it.</li>
     </ul>
   </div>
   <div>
     <h2>Saving</h2>
-    <p>SAVE keeps your chords and sound in this browser, as the FM-1 keeps them in its memory. Factory reset forgets them.
-      It is the firmware, not a recording: what you hear is FoMni-1 running, at the FM-1's 44.1 kHz.
+    <p>The settings and her sky are kept in this browser, as the FM-1 keeps them in its memory. Factory reset forgets them.
+      It is the firmware, not a recording: what you hear is Shapes running, at the FM-1's 44.1 kHz. Built on
+      <a href="https://github.com/charlesvestal/fm1-fomni">FoMni</a> (Charles Vestal), with the kalimba of
+      <a href="https://github.com/jadamsowers/fm1-fimba">FiMba-1</a> (jadamsowers), on Felucca's platform (Leo Kuroshita).
       The idea of running FM-1 firmware in the browser comes from <a href="https://www.groove-os.com/">Groove OS</a>'s emulator.</p>
   </div>
 </section>
@@ -183,7 +184,7 @@ const BLACK_K = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
 const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
 const CHORDS = ["F", "C", "G", "D minor", "A minor", "E minor", "G7", "E7", "D7", "B flat", "A7"];   /* out of the box */
 const BODY = "#3a3d42", TRAY = "#26282c", KEY_W = "#d9dadc", KEY_B = "#c9cacd", KNOB = "#1f2124", BTNC = "#2e3135", LABEL = "#e8e8ea";
-const STORE_KEY = "omni-emu-store", PREFS_KEY = "omni-emu-prefs";
+const STORE_KEY = "shapes-emu-store", PREFS_KEY = "shapes-emu-prefs";
 const $ = (id) => document.getElementById(id);
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); } catch { return {}; } })();
 const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* private window */ } };
@@ -244,12 +245,12 @@ const keys = [];
   BLACK_AFTER.forEach((a, k) => {                                                   // the chord keys: the upper row
     const g = el("g", { class: "ctl" });
     el("rect", { x: x0 + 12 + (a + 1) * pitch - kw / 2, y: y0 + h * 0.06, width: kw, height: h * 0.33, rx: kw / 2, fill: KEY_B, class: "keyface black" }, g);
-    keys[BLACK_K[k]] = { g, name: `Chord key ${k + 1}`, tip: `Black key: picks a chord (out of the box: ${CHORDS[k]})`, light: "" };
+    keys[BLACK_K[k]] = { g, name: `Black key ${k + 1}`, tip: "A key: a tine of the kalimba", light: "" };
   });
   for (let i = 0; i < 16; i++) {
     const g = el("g", { class: "ctl" });
     el("rect", { x: x0 + 12 + i * pitch + (pitch - kw) / 2, y: y0 + h * 0.43, width: kw, height: h * 0.52, rx: kw / 2, fill: KEY_W, class: "keyface white" }, g);
-    keys[WHITE_K[i]] = { g, name: `Strum key ${i + 1}`, tip: "White key: plucks a string of the chord" };
+    keys[WHITE_K[i]] = { g, name: `White key ${i + 1}`, tip: "A key: a tine of the kalimba", light: "" };
   }
 })(36, 340, 928, 270);
 
@@ -521,7 +522,7 @@ function lightName(c, lit, now) {
   const state = recent >= 3 ? "blinking" : lit ? "lit" : "";
   if (state !== c.light) { c.light = state; c.hit.setAttribute("aria-label", c.name + (state ? `, ${state}` : "")); }
 }
-function drawLights(b, k) {
+function drawLights(b, k, d = 0) {
   const now = performance.now();
   for (const x of Object.values(buttons)) {
     const lit = !!(b & (1 << x.bit));
@@ -531,6 +532,7 @@ function drawLights(b, k) {
   keys.forEach((x, i) => {
     const lit = !!(k & (1 << i));
     x.g.classList.toggle("lit", lit);
+    x.g.classList.toggle("dim", !lit && !!(d & (1 << i)));
     if (BLACK_K.includes(i)) lightName(x, lit, now);
   });
 }
@@ -538,7 +540,7 @@ function drawLights(b, k) {
 // ---------------------------------------------------------------- the screen in words (fm1-reader)
 // The firmware tells a reader what its screen shows (fm1-reader's PROTOCOL.md: SysEx F0 7D 53 52 cmd ... F7). Here
 // the reader is this page: HELLO every 2 s through the emulator (web_sysex), SAY frames back (web_said_buf), put in
-// words with fm1-reader's words.js and FoMni-1's words file, then read by the computer's screen reader (a live region)
+// words with fm1-reader's words.js and Shapes' words file, then read by the computer's screen reader (a live region)
 // or by this page's voice (tts.js, eSpeak NG).
 const SR_HELLO = [0x7d, 0x53, 0x52, 1, 1], SR_BYE = [0x7d, 0x53, 0x52, 2], SR_WHERE = [0x7d, 0x53, 0x52, 3];
 const speakMode = () => document.querySelector('input[name="speak"]:checked').value;
@@ -653,9 +655,9 @@ async function switchOn() {
   try {
     const ac = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
     if (speakMode() === "voice") voiceOn();
-    const [wasm] = await Promise.all([fetch("omni.wasm").then((r) => { if (!r.ok) throw new Error(`omni.wasm: ${r.status}`); return r.arrayBuffer(); }),
+    const [wasm] = await Promise.all([fetch("shapes.wasm").then((r) => { if (!r.ok) throw new Error(`shapes.wasm: ${r.status}`); return r.arrayBuffer(); }),
                                       ac.audioWorklet.addModule("worklet.js")]);
-    node = new AudioWorkletNode(ac, "omni", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+    node = new AudioWorkletNode(ac, "shapes", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     gain = ac.createGain();
     gain.gain.value = $("mute").getAttribute("aria-pressed") === "true" ? 0 : 1;
     node.connect(gain).connect(ac.destination);
@@ -665,10 +667,10 @@ async function switchOn() {
         if (m.type === "ready") res();
         else if (m.type === "frame") {
           if (m.fb) drawScreen(m.fb);
-          drawLights(m.buttons, m.keys);
+          drawLights(m.buttons, m.keys, m.dim);
           if (m.said) onSaid(m.said);
-          window.omniLast = m;
-          if (m.load !== undefined) cpu.textContent = `FoMni-1 uses ${m.load}% of this computer's time`;
+          window.shapesLast = m;
+          if (m.load !== undefined) cpu.textContent = `Shapes uses ${m.load}% of this computer's time`;
           if (m.store) saveStore(m.store);
         }
       };

@@ -1,0 +1,18 @@
+# Goodnight: the friend plays the lullaby on the harp over soft chords; the screen dims as it goes, then sleeps
+wait 300
+press HOME
+wait 700
+turn ALGO -1
+release HOME
+wait 300
+expect game 5
+wav night.wav
+wait 6000
+expect band >0
+expect backlight >200
+shot night-early.png
+wait 54000
+wavstop
+wait 120000
+expect backlight <140
+shot night-late.png

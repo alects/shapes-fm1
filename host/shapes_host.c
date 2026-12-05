@@ -1,31 +1,29 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* OMNI on the host: the whole app (UI, project, engine) against a simulated FM-1 driven by a script.
+/* Shapes on the host: the whole app (the toy, the settings, the kalimba and the band) against a simulated FM-1
+ * driven by a script. (FoMni's omni_host, from X0X's x0x_host.)
  * Audio goes to a WAV, the screen to PNGs, the lights to text, MIDI out to a log. The device-only
  * parts (HAL, USB, OTA, flash driver) are replaced by plat.h implemented here. (From X0X's x0x_host.)
  *
- *   omni_host SCRIPT [OUTDIR]
+ *   shapes_host SCRIPT [OUTDIR]
  *
  * Script, one command per line (# comments):
  *   wait MS                      run the device for MS milliseconds
  *   press BTN | release BTN | tap BTN     (BTN: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+)
  *   key K down|up | tapkey K     (K: 0..26 = F3..G5, or w0..w15 white keys, b0..b10 black keys)
- *   strum A B [MS]               white keys A..B pressed in turn (down then up), MS apart (default 25)
  *   turn ENC N [MS]              (ENC: SELECT ALGO PRESET K1 K2 K3 K4; N detents, MS apart, default 80)
- *   spin ENC N                   N detents at once, exactly N (no acceleration)
  *   master N                     MASTER pot 0..4096
  *   midi B0 B1 B2                incoming USB MIDI message (hex bytes)
  *   wav FILE | wavstop           start / stop recording the output
  *   peakreset                    restart the output peak (expect peak_db_min / peak_db_max)
  *   shot FILE.png                save the screen
- *   leds                         print the lit buttons and keys
+ *   leds                         print the lit buttons and keys (# lit, + dim)
  *   expect WHAT VALUE            check state: exit 1 on mismatch; VALUE "<N" / ">N" is a bound
  *   reboot                       re-run boot from the simulated flash (persistence test)
  *   listen                       a screen reader starts listening (HELLO, again every 2 s): each SAY is printed
  *                                ("said: ..."; "said!:" cuts off what was being said)
  *   where                        the reader asks for everything on the screen
  *   said TEXT                    some SAY since the last "said" (or "listen") has TEXT in it: else a failure
- *   speakdump                    every page, knob value, chord and message as the reader gets them (the audit)
- * OMNI_SAID_LOG=FILE: a reader listens from boot, quietly, and every SAY is appended to FILE (the audit).
+ * SHAPES_SAID_LOG=FILE: a reader listens from boot, quietly, and every SAY is appended to FILE (the audit).
  */
 #define OM_HOST 1
 #include <stdio.h>
@@ -68,6 +66,12 @@ static int32_t enc_acc[NE];
 static uint32_t lit_btn, lit_keys;
 
 uint32_t plat_ms(void) { return now_ms; }
+static double now_ns(void);
+uint32_t plat_us(void) { return (uint32_t)(now_ns() / 1000.0); }
+static uint32_t dim_keys;
+void plat_keys_dim(uint32_t k) { dim_keys = k; }
+static const uint8_t WHITE_K[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
+static const uint8_t BLACK_K[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
 uint32_t plat_buttons(void) { return held_btn; }
 uint32_t plat_keys(void) { return held_keys; }
 int32_t plat_enc(int role)
@@ -107,8 +111,6 @@ void plat_midi_out(uint32_t pkt)
     if (midi_log)
         fprintf(midi_log, "%u ms: %02X %02X %02X\n", now_ms, (pkt >> 8) & 0xFF, (pkt >> 16) & 0xFF, (pkt >> 24) & 0xFF);
 }
-/* the engine's MIDI out, as the device's glue sends it (USB-MIDI packet, cable 0) */
-void om_midi_out(uint32_t st, uint32_t d1, uint32_t d2) { plat_midi_out(st >> 4 | st << 8 | d1 << 16 | d2 << 24); }
 
 /* flash: one buffer per object, kept across a simulated reboot */
 static uint8_t store[OBJ_NOBJ][PLAT_STORE_MAX];
@@ -140,14 +142,14 @@ uint32_t plat_xruns(void) { return 0; }
 
 /* -------------------------------------------------------------- app --- */
 #include "../firmware/src/app/app.h"
-#define ANN_NAME "FoMni-1 " OM_VERSION
+#define ANN_NAME "Shapes " OM_VERSION
 #include "ann_words.h"                                  /* the words file's link (tools/gen_words.py) */
 #include "../firmware/src/announce.c"
 /* what the reader is told: every SAY to stdout with "said:" (listen), and kept for the "said" check */
 static char said_last[ANN_MAX + 1], said_log[16384];   /* said_log: every SAY since the last "said" check */
 static uint32_t said_len;
 static int said_print = 1, sim_listen;
-static FILE *said_log_f;                                /* OMNI_SAID_LOG=FILE: every SAY, for fm1-reader's audit */
+static FILE *said_log_f;                                /* SHAPES_SAID_LOG=FILE: every SAY, for fm1-reader's audit */
 #ifdef OM_WEB
 static void web_said(const uint8_t *p, uint32_t n);
 #endif
@@ -312,9 +314,8 @@ static double now_ns(void)
 
 static void boot(void)
 {
-    om_init();
+    shapes_sound_init();
     project_load();
-    project_apply();
     lcd_fill(0, 0, 240, 240, 0);
     ui_init();
 }
@@ -327,7 +328,7 @@ static void run_ms(uint32_t ms)
         now_ms++;
         while (audio_due_ms <= (double)now_ms) {      /* 256-frame blocks, as the device renders them */
             double t0 = now_ns(), dt;
-            om_render(blk, 256, master);
+            shapes_render(blk, 256, master);
 #ifdef OM_WEB
             web_audio(blk, 256);
 #endif
@@ -387,53 +388,67 @@ static int key_of(const char *s)
     return atoi(s);
 }
 
+static int kvoices(void)                               /* kalimba tines sounding */
+{
+    int i, n = 0;
+    for (i = 0; i < KM_NVOICE; i++)
+        n += km_voice_cents[i] >= 0 && km_voice_level[i] > 1e-4f;
+    return n;
+}
+
 static int expect(const char *what, const char *val)
 {
     int got;
-    if (!strcmp(what, "playing"))
-        got = om_playing;
+    if (!strcmp(what, "game"))
+        got = proj.game;
+    else if (!strcmp(what, "theme"))
+        got = proj.theme;
     else if (!strcmp(what, "view"))
-        got = ui.view;
-    else if (!strcmp(what, "root"))
-        got = ui.root;
-    else if (!strcmp(what, "type"))
-        got = ui.type;
-    else if (!strcmp(what, "pad"))
-        got = ui.pad;
-    else if (!strcmp(what, "hold"))
-        got = proj.hold;
-    else if (!strcmp(what, "sync"))
-        got = proj.sync;
-    else if (!strcmp(what, "strings"))
-        got = proj.strings;
-    else if (!strcmp(what, "armed"))
-        got = ui.armed;
+        got = proj.view;
+    else if (!strcmp(what, "song"))
+        got = proj.song;
+    else if (!strcmp(what, "mood"))
+        got = proj.mood;
+    else if (!strcmp(what, "home"))
+        got = proj.home;
+    else if (!strcmp(what, "chord_keys"))
+        got = proj.chord_keys;
+    else if (!strcmp(what, "material"))
+        got = proj.material;
+    else if (!strcmp(what, "vol_cap"))
+        got = proj.vol_cap;
+    else if (!strcmp(what, "open"))
+        got = ui.open;
     else if (!strcmp(what, "dirty"))
         got = ui.dirty;
     else if (!strcmp(what, "store_writes"))
         got = (int)store_writes;
-    else if (!strcmp(what, "clocks_out"))
-        got = (int)clock_out_count;
-    else if (!strcmp(what, "step"))
-        got = om_step;
-    else if (!strcmp(what, "ext"))
-        got = om_ext;
-    else if (!strcmp(what, "midi_out"))
-        got = (int)midi_out_count;
-    else if (!strcmp(what, "chord_level"))
-        got = (int)(om_chord_level * 100.0f);
-    else if (!strcmp(what, "bass_level"))
-        got = (int)(om_bass_level * 100.0f);
-    else if (!strncmp(what, "par", 3))            /* parN: parameter N (omni.h P_*) */
-        got = proj.par[atoi(what + 3)];
-    else if (!strncmp(what, "padroot", 7))
-        got = proj.pad_root[atoi(what + 7)];
-    else if (!strncmp(what, "padtype", 7))
-        got = proj.pad_type[atoi(what + 7)];
-    else if (!strncmp(what, "strnote", 7))         /* strnoteS: string S's note */
-        got = om_str_note[atoi(what + 7)];
-    else if (!strncmp(what, "strlevel", 8))        /* strlevelS: string S's envelope x 100 */
-        got = (int)(om_str_level[atoi(what + 8)] * 100.0f);
+    else if (!strcmp(what, "band"))                  /* the band's voices sounding */
+        got = band_sounding;
+    else if (!strcmp(what, "tines"))
+        got = kvoices();
+    else if (!strcmp(what, "rows"))                  /* rows the last frame pushed */
+        got = (int)ui.push_rows;
+    else if (!strcmp(what, "chords"))                /* chords the ring has named */
+        got = (int)S.chords;
+    else if (!strcmp(what, "layers"))
+        got = sh_band(&S, 0);
+    else if (!strcmp(what, "lit"))
+        got = __builtin_popcount(lit_keys);
+    else if (!strcmp(what, "dim"))
+        got = __builtin_popcount(dim_keys & ~lit_keys);
+    else if (!strncmp(what, "litkey", 6))
+        got = (int)(lit_keys >> atoi(what + 6) & 1u);
+    else if (!strncmp(what, "sky", 3))
+        got = proj.sky[atoi(what + 3) & 7];
+    else if (!strcmp(what, "screen_r"))              /* the screen's centre pixel, red (8 bit) */
+        got = (int)((((fb[120 * 240 + 120] >> 8 | fb[120 * 240 + 120] << 8) >> 11) & 31) * 255 / 31);
+    else if (!strcmp(what, "screen_g"))
+        got = (int)((((fb[120 * 240 + 120] >> 8 | fb[120 * 240 + 120] << 8) >> 5) & 63) * 255 / 63);
+    else if (!strcmp(what, "backlight"))
+        got = sh_backlight(&S);
+    else if (!strcmp(what, "dropped"))
+        got = (int)(km_dropped + band_dropped);
     else if (!strcmp(what, "peak_db_max") || !strcmp(what, "peak_db_min")) {
         double db = 20.0 * log10(peak_out > 1e-9f ? peak_out : 1e-9f);
         int bad = what[8] == 'm' && what[9] == 'a' ? db > atof(val) : db < atof(val);
@@ -468,7 +483,7 @@ int main(int argc, char **argv)
     const char *dir = argc > 2 ? argv[2] : ".";
     int lineno = 0, fails = 0;
     if (argc < 2) {
-        fprintf(stderr, "usage: omni_host SCRIPT [OUTDIR]\n");
+        fprintf(stderr, "usage: shapes_host SCRIPT [OUTDIR]\n");
         return 2;
     }
     sc = fopen(argv[1], "r");
@@ -478,8 +493,8 @@ int main(int argc, char **argv)
     }
     snprintf(out, sizeof out, "%s/midi_out.txt", dir);
     midi_log = fopen(out, "w");
-    if (getenv("OMNI_SAID_LOG")) {                       /* a reader listens from the start, quietly: the log only */
-        said_log_f = fopen(getenv("OMNI_SAID_LOG"), "a");
+    if (getenv("SHAPES_SAID_LOG")) {                       /* a reader listens from the start, quietly: the log only */
+        said_log_f = fopen(getenv("SHAPES_SAID_LOG"), "a");
         sim_listen = 1;
         said_print = 0;
     }
@@ -522,16 +537,6 @@ int main(int argc, char **argv)
                     held_keys &= ~(1u << k);
                 run_ms(2);
             }
-        } else if (!strcmp(cmd, "strum")) {          /* strum A B [MS]: a finger across the white keys */
-            int x = atoi(a), y = atoi(b), gap = c[0] ? atoi(c) : 25, s = y >= x ? 1 : -1;
-            for (;; x += s) {
-                held_keys |= 1u << WHITE_K[x & 15];
-                run_ms((uint32_t)gap);
-                held_keys &= ~(1u << WHITE_K[x & 15]);
-                if (x == y)
-                    break;
-            }
-            run_ms(2);
         } else if (!strcmp(cmd, "turn")) {
             int e = find_name(ENC_N, NE, a), n = atoi(b), s = n > 0 ? 1 : -1;
             uint32_t gap = c[0] ? (uint32_t)atoi(c) : 80u;
@@ -543,16 +548,6 @@ int main(int argc, char **argv)
                 enc_acc[e] += s;
                 run_ms(gap);
             }
-        } else if (!strcmp(cmd, "spin")) {
-            int e = find_name(ENC_N, NE, a);
-            if (e < 0) {
-                printf("line %d: no encoder %s\n", lineno, a);
-                return 2;
-            }
-            enc_acc[e] += atoi(b);
-            accel_off = 1;
-            run_ms(1);
-            accel_off = 0;
         } else if (!strcmp(cmd, "master"))
             master = (uint32_t)atoi(a);
         else if (!strcmp(cmd, "midi")) {
@@ -577,10 +572,10 @@ int main(int argc, char **argv)
                     printf(" %s", BTN_N[i]);
             printf(" | white ");
             for (i = 0; i < 16; i++)
-                printf("%c", (lit_keys >> WHITE_K[i] & 1u) ? '#' : '.');
+                printf("%c", (lit_keys >> WHITE_K[i] & 1u) ? '#' : (dim_keys >> WHITE_K[i] & 1u) ? '+' : '.');
             printf(" black ");
             for (i = 0; i < 11; i++)
-                printf("%c", (lit_keys >> BLACK_K[i] & 1u) ? '#' : '.');
+                printf("%c", (lit_keys >> BLACK_K[i] & 1u) ? '#' : (dim_keys >> BLACK_K[i] & 1u) ? '+' : '.');
             printf("\n");
         } else if (!strcmp(cmd, "expect"))
             fails += expect(a, b);
@@ -594,8 +589,6 @@ int main(int argc, char **argv)
             said_log[0] = 0;
             ann_frame(HELLO, sizeof HELLO, now_ms);
             run_ms(40);
-        } else if (!strcmp(cmd, "speakdump")) {        /* every screen's text for a screen reader, to stdout */
-            speak_dump();
         } else if (!strcmp(cmd, "where")) {
             static const uint8_t WHERE[] = {ANN_H0, ANN_H1, ANN_H2, ANN_WHERE};
             ann_frame(WHERE, sizeof WHERE, now_ms);

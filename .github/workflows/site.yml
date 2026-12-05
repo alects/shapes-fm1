@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Shapes: build the firmware, test it, and publish the site (the installer, the browser version, the download) to
+# GitHub Pages. On every push to main, or by hand (Actions > site > Run workflow). After Rainbow mode's rainbow.yml
+# (joshbartlettband-web/felucca-rainbow): the JieLi toolchain and SDK are fetched once and cached.
+# Repository settings: Settings > Pages > Source: GitHub Actions.
+name: site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SDK_TAG: AC79NN_SDK_V1.2.1_2023-12-13
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python packages (the font needs Pillow with raqm, which loads FriBiDi)
+        run: |
+          sudo apt-get install -y -qq libfribidi0
+          pip install Pillow ziglang
+          python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without raqm'"
+
+      - name: Version
+        id: ver
+        run: |
+          v="$(cat VERSION)-b${{ github.run_number }}"
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          echo "Building Shapes $v"
+
+      - name: Restore the JieLi toolchain and SDK
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/ac79-sdk
+          key: jieli-${{ env.SDK_TAG }}-v1
+
+      - name: Download the JieLi toolchain
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sh tools/get_toolchain.sh
+
+      - name: Download the JieLi AC79 SDK (only cpu/wl82/tools is used)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          for i in 1 2 3; do
+            git clone --depth 1 --branch "$SDK_TAG" https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$RUNNER_TEMP/sdk" && break
+            echo "clone failed (try $i), retrying"; rm -rf "$RUNNER_TEMP/sdk"; sleep 30
+          done
+          mkdir -p ~/ac79-sdk/cpu/wl82
+          cp -r "$RUNNER_TEMP/sdk/cpu/wl82/tools" ~/ac79-sdk/cpu/wl82/
+          rm -rf "$RUNNER_TEMP/sdk"
+
+      - name: Save the JieLi toolchain and SDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/ac79-sdk
+          key: jieli-${{ env.SDK_TAG }}-v1
+
+      - name: Build the firmware (its RAM, pool and image size checks print here)
+        run: AC79_SDK="$HOME/ac79-sdk" ./build.sh --release "${{ steps.ver.outputs.v }}"
+
+      - name: Test (the core, the sound, the update path, the whole app in the simulator)
+        run: |
+          cp "build/shapes-${{ steps.ver.outputs.v }}.fwsc" build/shapes.fwsc
+          AC79_SDK="$HOME/ac79-sdk" sh tests/run_tests.sh
+
+      - name: The browser version and the site
+        run: |
+          OM_VERSION="${{ steps.ver.outputs.v }}" sh web/emu/build.sh
+          python3 tools/make_pages.py "build/shapes-${{ steps.ver.outputs.v }}.fwsc" "${{ steps.ver.outputs.v }}" build/pages
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: build/shapes-*.fwsc
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

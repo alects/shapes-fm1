@@ -1,12 +1,12 @@
-# Building FoMni
+# Building Shapes
 
 The build makes three files in `build/`:
 
 | File | What |
 | --- | --- |
-| `omni.bin` | the firmware app |
+| `shapes.bin` | the firmware app |
 | `loader/ota.bin` | the update loader |
-| `omni.fwsc` | the installable package (app + loader) |
+| `shapes.fwsc` | the installable package (app + loader) |
 
 ## Prerequisites (macOS)
 
@@ -41,7 +41,7 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
-`./build.sh --release 0.1` makes a release build; the package is `build/omni-0.1.fwsc`.
+`./build.sh --release 0.1` makes a release build; the package is `build/shapes-0.1.fwsc`.
 
 On macOS with podman instead of Docker, put a `docker` script that runs `exec podman "$@"` first
 on your PATH. `OM_JOBS` (default 4) limits parallel compiles: a podman machine drops
@@ -59,20 +59,20 @@ The build also generates `build/gen/` (the font). It fails if a soft-double rout
 tests/run_tests.sh
 ```
 
-Runs, on the build machine: the maths library against libm; the instrument (`tests/host/omni_test.c`:
-the strum plate's voicing against the OM-108 manual, envelopes, rhythm timing, levels); flash
-storage; Felucca's update-path tests against `build/omni.fwsc`; and the whole app in the simulator
-(`tests/scenarios/*.omni`), with its screenshots and audio in `build/scenarios/`.
+Runs, on the build machine: the maths library against libm; the toy's core (`tests/host/shapes_core_test.c`), the sound (`tests/host/sound_test.c`:
+a tine, the band's strings, chord and bass, levels, panic); flash
+storage; Felucca's update-path tests against `build/shapes.fwsc`; and the whole app in the simulator
+(`tests/scenarios/*.shapes`), with its screenshots and audio in `build/scenarios/`.
 
-`host/build_host.sh` builds the simulator alone; `build/host/omni_host SCRIPT OUTDIR` runs one
-script (the command list is at the top of `host/omni_host.c`).
+`host/build_host.sh` builds the simulator alone; `build/host/shapes_host SCRIPT OUTDIR` runs one
+script (the command list is at the top of `host/shapes_host.c`).
 
 ## Install
 
 From the command line (needs `pip3 install mido python-rtmidi`):
 
 ```
-python3 tools/fm1_install.py build/omni.fwsc
+python3 tools/fm1_install.py build/shapes.fwsc
 python3 tools/fm1_install.py --info          # identity of the connected FM-1
 ```
 
@@ -88,10 +88,10 @@ A release is built on GitHub from its tag, so anyone can check that the package 
 [`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1) (as MONK-1, LOOM-8, X0X and Melodee do).
 The builder checks out the tagged commit, installs JieLi's Linux toolchain and the AC79 SDK at its fixed tag, runs
 `./build.sh --release X.Y` and `tests/run_tests.sh` (a failing test stops the release; the emulator's test needs
-Emscripten and is skipped there), then signs build provenance for `omni-X.Y.fwsc` and `omni-X.Y-app.bin`. The
+Emscripten and is skipped there), then signs build provenance for `shapes-X.Y.fwsc` and `shapes-X.Y-app.bin`. The
 Firmware Hub shows such packages as built from source.
 
-1. Write the notes first, as a draft: `gh release create vX.Y --draft --title "FoMni-1 X.Y" --notes-file NOTES.md`
+1. Write the notes first, as a draft: `gh release create vX.Y --draft --title "Shapes X.Y" --notes-file NOTES.md`
    (the workflow keeps a draft's notes; without one it makes a draft from the commits).
 2. Push the tag: `git tag vX.Y && git push origin vX.Y`. The workflow builds, tests, attests, checks the SHA-256 sums
    and the signatures against the builder, the tag and the commit, then publishes the draft. A tag with a suffix

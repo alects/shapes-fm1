@@ -1,0 +1,49 @@
+# the grown-ups' settings: HOME held opens them, knobs and buttons set, letting go saves; a reboot keeps them
+wait 400
+press HOME
+wait 700
+expect open 1
+shot settings.png
+turn ALGO 1
+expect game 1
+turn PRESET 2
+expect song 2
+turn K2 4
+expect theme 4
+tap ARP
+expect chord_keys 1
+turn K3 4
+expect material 4
+tap OCT-
+expect vol_cap 5
+shot settings-theme.png
+release HOME
+wait 100
+expect open 0
+expect store_writes 1
+expect dirty 0
+wait 600
+shot stardust.png
+reboot
+wait 300
+expect game 1
+expect song 2
+expect theme 4
+expect chord_keys 1
+expect material 4
+expect vol_cap 5
+# a child's turn of the other knobs changes nothing
+turn ALGO 3
+turn K2 2
+tap ARP
+wait 200
+expect game 1
+expect theme 4
+expect chord_keys 1
+# the update hold wants HOME too: OCT- and OCT+ alone do nothing
+press OCT-
+press OCT+
+wait 6000
+release OCT-
+release OCT+
+expect open 0

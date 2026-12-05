@@ -21,7 +21,7 @@ def check(name, js, module):
     print(f"ok {name}")
 
 
-page = (SRC / "web" / "omni_installer.html").read_text(encoding="utf-8")
+page = (SRC / "web" / "shapes_installer.html").read_text(encoding="utf-8")
 lib = strip_module((SRC / "web" / "fm1pkg.js").read_text(encoding="utf-8")) + "\n" + \
     strip_module((SRC / "web" / "fm1ota.js").read_text(encoding="utf-8"))
 page = page.replace("/*LIB*/", lib).replace("/*META*/", '{"version": "0", "product": "FM-1_8000000", "pkg": ""}')

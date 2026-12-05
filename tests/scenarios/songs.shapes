@@ -1,0 +1,44 @@
+# Songs: any key plays Twinkle's next note; the band grows as she strings right notes together
+wait 300
+press HOME
+wait 700
+turn ALGO 1
+release HOME
+wait 300
+expect game 1
+expect song 0
+wav songs.wav
+tapkey 0
+wait 300
+tapkey 3
+wait 300
+tapkey 5
+wait 300
+tapkey 9
+wait 300
+tapkey 2
+wait 300
+tapkey 12
+wait 300
+tapkey 4
+wait 600
+tapkey 6
+wait 300
+tapkey 8
+wait 300
+tapkey 10
+wait 300
+tapkey 1
+wait 300
+tapkey 13
+wait 300
+tapkey 0
+wait 300
+tapkey 7
+wait 600
+expect layers >0
+expect band >0
+shot songs.png
+wait 2000
+wavstop
+expect dropped 0
