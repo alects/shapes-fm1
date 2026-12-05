@@ -30,8 +30,8 @@ static void look_at(sh_friend_t *f, int32_t x, int32_t y, int32_t reach)   /* ey
 {
     int32_t dx = x - f->x, dy = y - f->y;
     int32_t len = (int32_t)sh_isqrt((uint32_t)((dx >> 4) * (dx >> 4) + (dy >> 4) * (dy >> 4))) << 4;
-    f->wantx = len ? (int32_t)((int64_t)dx * reach / len) : 0;
-    f->wanty = len ? (int32_t)((int64_t)dy * reach / len) : 0;
+    f->wantx = len ? (int32_t)(sh_m64(dx, reach) / len) : 0;
+    f->wanty = len ? (int32_t)(sh_m64(dy, reach) / len) : 0;
 }
 
 static void trip(sh_friend_t *f, int32_t x, int32_t y, uint32_t ms)
@@ -162,12 +162,12 @@ void sh_friend_frame(sh_t *s, uint32_t dt)
     if (f->trip_len) {                                /* a trip: eased along, arcing up by a third of its length */
         f->trip_t += dt;
         int32_t p = (int32_t)(((uint64_t)(f->trip_t > f->trip_len ? f->trip_len : f->trip_t) << 15) / f->trip_len);
-        int32_t ease = (int32_t)(((int64_t)p * p >> 15) * (3 * FULL - 2 * p) >> 15) ;   /* smoothstep */
-        f->x = f->fx + (int32_t)((int64_t)(f->tx - f->fx) * ease >> 15);
-        f->y = f->fy + (int32_t)((int64_t)(f->ty - f->fy) * ease >> 15);
+        int32_t ease = (int32_t)(sh_m64(sh_m64(p, p) >> 15, 3 * FULL - 2 * p) >> 15);   /* smoothstep */
+        f->x = f->fx + (int32_t)(sh_m64(f->tx - f->fx, ease) >> 15);
+        f->y = f->fy + (int32_t)(sh_m64(f->ty - f->fy, ease) >> 15);
         int32_t dx = (f->tx - f->fx) >> 4, dy = (f->ty - f->fy) >> 4;
         int32_t dist = (int32_t)sh_isqrt((uint32_t)(dx * dx + dy * dy)) << 4;
-        f->hop = -(int32_t)((int64_t)(dist / 3) * 4 * p / FULL * (FULL - p) / FULL);
+        f->hop = -(int32_t)(sh_m64(sh_m64(sh_m64(dist / 3, 4), p) / FULL, FULL - p) / FULL);
         if (f->trip_t >= f->trip_len) {
             f->x = f->tx;                             /* (exactly there: the ease falls a hair short) */
             f->y = f->ty;
@@ -177,11 +177,11 @@ void sh_friend_frame(sh_t *s, uint32_t dt)
         }
     } else {                                          /* a hop: up, and gravity */
         f->vy += GRAV * PX * (int32_t)dt / 1000;
-        f->hop += (int32_t)((int64_t)f->vy * dt / 1000);
+        f->hop += (int32_t)(sh_m64(f->vy, dt) / 1000);
         if (f->hop >= 0) {
             int landed = f->vy > 0;
             if (landed) {
-                int32_t sq = (int32_t)((int64_t)f->vy * FULL / (int64_t)(160 * PX) / 5);   /* harder landings squash more */
+                int32_t sq = (int32_t)(sh_m64(f->vy, FULL) / (int64_t)(160 * PX) / 5);   /* harder landings squash more */
                 f->squash = sq > f->squash ? (sq > FULL / 4 ? FULL / 4 : sq) : f->squash;
             }
             f->hop = 0;
@@ -196,7 +196,7 @@ void sh_friend_frame(sh_t *s, uint32_t dt)
     f->asleep = s->calm < FULL / 3;
     f->yawn = f->yawn > dt ? f->yawn - dt : 0;
     int32_t want = f->crouch ? FULL * 14 / 100 : f->yawn ? -FULL * 10 / 100 : f->asleep ? FULL * 6 / 100 : 0;
-    f->squash += (int32_t)((int64_t)(want - f->squash) * (dt > 50u ? 50 : (int32_t)dt) / 110);
+    f->squash += (int32_t)(sh_m64(want - f->squash, dt > 50u ? 50 : (int32_t)dt) / 110);
     f->cheek = sh_clamp(f->cheek - (int32_t)(dt * FULL / 1600u), 0, FULL);
     f->happy = f->happy > dt ? f->happy - dt : 0;
     if (!f->happy)
@@ -269,10 +269,10 @@ void sh_friend_draw(sh_t *s)
 {
     sh_friend_t *f = &s->friend;
     int32_t up = -f->vy > 0 ? -f->vy : f->vy;
-    int32_t stretch = f->hop < 0 && !f->trip_len ? (int32_t)sh_clamp((int32_t)((int64_t)up * (FULL * 12 / 100) / (160 * PX)), 0, FULL * 12 / 100) : 0;   /* fast: up to 12 % taller */
+    int32_t stretch = f->hop < 0 && !f->trip_len ? (int32_t)sh_clamp((int32_t)(sh_m64(up, FULL * 12 / 100) / (160 * PX)), 0, FULL * 12 / 100) : 0;   /* fast: up to 12 % taller */
     int32_t breathe = (sh_sin(s->breath) * (f->asleep ? 3 : 2)) / 100;   /* Q15: 2 %, 3 % asleep */
     int32_t sy = FULL - f->squash + stretch + breathe, sx = FULL + f->squash / 2 - stretch / 2 - breathe / 2;
-    int32_t rx = (int32_t)((int64_t)BODY * sx >> 15), ry = (int32_t)((int64_t)BODY * sy >> 15);
+    int32_t rx = (int32_t)(sh_m64(BODY, sx) >> 15), ry = (int32_t)(sh_m64(BODY, sy) >> 15);
     int32_t cx = f->x, cy = f->y + f->hop + (BODY - ry);   /* its feet stay where they were */
 
     save_under(s, cx, cy);

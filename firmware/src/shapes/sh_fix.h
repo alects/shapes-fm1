@@ -33,4 +33,11 @@ static inline uint32_t sh_isqrt(uint32_t v)            /* floor(sqrt(v)) */
 
 static inline int32_t sh_clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+/* 64-bit products, made out of line (sh_gfx.c). On the FM-1's pi32v2 core a 32 x 32 -> 64-bit multiply inlined among
+ * 16-bit loads (a sine table's) now and then leaves a register a bit off and the firmware crashes; a product made in a
+ * function of its own, used at once, is safe (felucca-bsp docs/CPU.md). Every 64-bit multiply in the core goes
+ * through these; the hot loops that drew with them now stay in 32 bits. */
+int64_t sh_m64(int64_t a, int64_t b);
+uint64_t sh_mu64(uint64_t a, uint64_t b);
+
 #endif

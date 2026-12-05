@@ -211,7 +211,7 @@ int sh_click(sh_t *s)
 void sh_staff_tempo(sh_t *s, int bpm)                 /* a new tempo keeps the count: the same beat, the same place in it */
 {
     uint32_t was = beat_ms(s);
-    uint64_t q8 = (uint64_t)(s->now - s->beat_t0) * 256u / was;
+    uint64_t q8 = sh_mu64(s->now - s->beat_t0, 256u) / was;
     s->bpm = (uint16_t)bpm;
     s->beat_t0 = s->now - (uint32_t)(q8 * beat_ms(s) / 256u);
 }
@@ -235,19 +235,19 @@ static void pen(sh_fb_t *fb, const pt_t *p, int n, int32_t ox, int32_t oy, int s
     for (int i = 0; i + 1 < n; i++) {
         const pt_t *a = &p[i > 0 ? i - 1 : 0], *b = &p[i], *c = &p[i + 1], *d = &p[i + 2 < n ? i + 2 : n - 1];
         for (int k = 0; k < 12; k++) {
-            int64_t t = k * 256 / 12, t2 = t * t, t3 = t2 * t;   /* Q8, Q16, Q24 */
+            int64_t t = k * 256 / 12, t2 = sh_m64(t, t), t3 = sh_m64(t2, t);   /* Q8, Q16, Q24 */
             int64_t x, y;
             if (smooth) {
-                x = ((2 * b->x) * 16777216LL + (-a->x + c->x) * t * 65536 + (2 * a->x - 5 * b->x + 4 * c->x - d->x) * t2 * 256 +
-                     (-a->x + 3 * b->x - 3 * c->x + d->x) * t3) / 2;
-                y = ((2 * b->y) * 16777216LL + (-a->y + c->y) * t * 65536 + (2 * a->y - 5 * b->y + 4 * c->y - d->y) * t2 * 256 +
-                     (-a->y + 3 * b->y - 3 * c->y + d->y) * t3) / 2;
+                x = (sh_m64(2 * b->x, 16777216) + sh_m64(sh_m64(-a->x + c->x, t), 65536) +
+                     sh_m64(sh_m64(2 * a->x - 5 * b->x + 4 * c->x - d->x, t2), 256) + sh_m64(-a->x + 3 * b->x - 3 * c->x + d->x, t3)) / 2;
+                y = (sh_m64(2 * b->y, 16777216) + sh_m64(sh_m64(-a->y + c->y, t), 65536) +
+                     sh_m64(sh_m64(2 * a->y - 5 * b->y + 4 * c->y - d->y, t2), 256) + sh_m64(-a->y + 3 * b->y - 3 * c->y + d->y, t3)) / 2;
             } else {
-                x = b->x * 16777216LL + (c->x - b->x) * t * 65536;
-                y = b->y * 16777216LL + (c->y - b->y) * t * 65536;
+                x = sh_m64(b->x, 16777216) + sh_m64(sh_m64(c->x - b->x, t), 65536);
+                y = sh_m64(b->y, 16777216) + sh_m64(sh_m64(c->y - b->y, t), 65536);
             }
-            int32_t r = b->r + (int32_t)((c->r - b->r) * t / 256);
-            int32_t px = ox + (int32_t)(x * SP / 100 / 16777216), py = oy - (int32_t)(y * SP / 100 / 16777216);
+            int32_t r = b->r + (int32_t)(sh_m64(c->r - b->r, t) / 256);
+            int32_t px = ox + (int32_t)(sh_m64(x, SP) / 100 / 16777216), py = oy - (int32_t)(sh_m64(y, SP) / 100 / 16777216);
             sh_disc(fb, px, py, r * SP / 100, slot, in);
         }
     }
@@ -279,7 +279,9 @@ static void head(sh_fb_t *fb, int32_t cx, int32_t cy, int kind, int32_t scale, u
     int32_t c = kind == 2 ? 32767 : 30792, s = kind == 2 ? 0 : -11207;          /* -20 degrees: rising to the right */
     int32_t irx = (kind == 2 ? 880 : 1180) * scale >> 8, iry = (kind == 2 ? 640 : 420) * scale >> 8;
     int32_t ic = kind == 2 ? 18795 : 26842, is = kind == 2 ? -26842 : -18795;  /* the hole: -55 or -35 degrees */
-    int64_t oo = (int64_t)rx * rx * ry * ry, ii = (int64_t)irx * irx * iry * iry;
+    /* in 32 bits (no 64-bit products in this hot loop: sh_fix.h): the point turned into the oval's frame, then its
+     * distance as (u / rx)^2 + (v / ry)^2 with the ratios in Q10, against 1 (1 << 20) */
+    const int32_t orx = (1 << 20) / rx, ory = (1 << 20) / ry, oirx = (1 << 20) / irx, oiry = (1 << 20) / iry;
     int x0 = (cx - rx) >> 8, x1 = (cx + rx) >> 8, y0 = (cy - rx) >> 8, y1 = (cy + rx) >> 8;
     for (int py = y0; py <= y1; py++)
         for (int px = x0; px <= x1; px++) {
@@ -287,12 +289,14 @@ static void head(sh_fb_t *fb, int32_t cx, int32_t cy, int kind, int32_t scale, u
             for (int sy = 0; sy < 4; sy++)
                 for (int sx = 0; sx < 4; sx++) {
                     int32_t dx = px * 256 + sx * 64 + 32 - cx, dy = py * 256 + sy * 64 + 32 - cy;
-                    int64_t u = ((int64_t)dx * c + (int64_t)dy * s) >> 15, v = ((int64_t)dy * c - (int64_t)dx * s) >> 15;
-                    if (u * u * ry * ry + v * v * rx * rx > oo)
+                    int32_t u = (dx * c + dy * s) >> 15, v = (dy * c - dx * s) >> 15;
+                    int32_t a = (u * orx) >> 10, b = (v * ory) >> 10;
+                    if (a * a + b * b > (1 << 20))
                         continue;
                     if (kind) {
-                        int64_t iu = ((int64_t)dx * ic + (int64_t)dy * is) >> 15, iv = ((int64_t)dy * ic - (int64_t)dx * is) >> 15;
-                        if (iu * iu * iry * iry + iv * iv * irx * irx <= ii)
+                        int32_t iu = (dx * ic + dy * is) >> 15, iv = (dy * ic - dx * is) >> 15;
+                        int32_t ia = (iu * oirx) >> 10, ib = (iv * oiry) >> 10;
+                        if (ia * ia + ib * ib <= (1 << 20))
                             continue;
                     }
                     cov++;
@@ -659,7 +663,7 @@ static void draw_items(sh_t *s, const geo_t *g, uint32_t dt)
 #define PLAY_X (74 * 256)
 #define PX8 (14 * 256)                                /* an eighth's width: a beat is 28 px, about six on screen */
 
-static int32_t along_x(const sh_t *s, int32_t eighths) { return PLAY_X + (int32_t)(((int64_t)eighths * 256 - s->play.pt) * PX8 >> 8); }
+static int32_t along_x(const sh_t *s, int32_t eighths) { return PLAY_X + (int32_t)(sh_m64(sh_m64(eighths, 256) - s->play.pt, PX8) >> 8); }
 
 static void draw_along(sh_t *s, const geo_t *g)
 {
@@ -808,7 +812,7 @@ void sh_staff_frame(sh_t *s, uint32_t dt)
         sh_text(fb, t, tx + 1500 + sh_text_width(t, 8 * 256) / 2, ty, 8 * 256, SH_NEUTRAL, ink);
         uint32_t beat = beat_ms(s), ph = (s->now - s->beat_t0) % beat;
         int32_t u = (int32_t)(FULL - ph * FULL / beat);
-        uint32_t glow = 1u + (uint32_t)((int64_t)7 * u * u >> 30);
+        uint32_t glow = 1u + (uint32_t)(sh_m64(sh_m64(7, u), u) >> 30);
         sh_disc(fb, tx + 1500 + sh_text_width(t, 8 * 256) + 1300, ty, 520, SH_NEUTRAL, glow * (2u + 2u * calm / FULL) / 4u);
     }
 

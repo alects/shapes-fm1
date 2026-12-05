@@ -411,13 +411,13 @@ static void draw_sky(sh_t *s)
         uint32_t bright = 5u + 2u * (uint32_t)(p->sky[i] > 3 ? 3 : p->sky[i]);
         for (int k = 1; k < n; k++) {
             uint16_t a = pc_ang(pcs[k - 1]), b = pc_ang(pcs[k]);
-            int32_t ax = cx + (int32_t)((int64_t)r * sh_sin(a) >> 15), ay = cy - (int32_t)((int64_t)r * sh_cos(a) >> 15);
-            int32_t bx = cx + (int32_t)((int64_t)r * sh_sin(b) >> 15), by = cy - (int32_t)((int64_t)r * sh_cos(b) >> 15);
+            int32_t ax = cx + (int32_t)(sh_m64(r, sh_sin(a)) >> 15), ay = cy - (int32_t)(sh_m64(r, sh_cos(a)) >> 15);
+            int32_t bx = cx + (int32_t)(sh_m64(r, sh_sin(b)) >> 15), by = cy - (int32_t)(sh_m64(r, sh_cos(b)) >> 15);
             sh_line(&s->fb, ax, ay, bx, by, SH_NEUTRAL, (uint32_t)(2 * lv / FULL) + 1u);
         }
         for (int k = 0; k < n; k++) {                 /* the stars, twinkling a little */
             uint16_t a = pc_ang(pcs[k]);
-            int32_t x = cx + (int32_t)((int64_t)r * sh_sin(a) >> 15), y = cy - (int32_t)((int64_t)r * sh_cos(a) >> 15);
+            int32_t x = cx + (int32_t)(sh_m64(r, sh_sin(a)) >> 15), y = cy - (int32_t)(sh_m64(r, sh_cos(a)) >> 15);
             int32_t tw = sh_sin((uint16_t)(s->now * 47u + pcs[k] * 9000u + (uint32_t)i * 5000u));
             int32_t in = ((int32_t)bright + tw / 16384) * lv / FULL;   /* (a step either way) */
             sh_disc(&s->fb, x, y, 330, sh_hue(pcs[k]), (uint32_t)(in < 0 ? 0 : in));
@@ -512,8 +512,8 @@ static void draw_lissajous(sh_t *s, uint32_t a, uint32_t b, uint32_t inten, uint
     int n = 96 * (int)L[1];
     int32_t px = 0, py = 0;
     for (int k = 0; k <= n; k++) {
-        uint32_t th = (uint32_t)(((uint64_t)65536u * L[1] * (uint32_t)k) / (uint32_t)n);
-        uint16_t tx = (uint16_t)(th + s->liss), ty = (uint16_t)(((uint64_t)th * L[0]) >> 16);
+        uint32_t th = (uint32_t)(sh_mu64(sh_mu64(65536u, L[1]), (uint32_t)k) / (uint32_t)n);
+        uint16_t tx = (uint16_t)(th + s->liss), ty = (uint16_t)(sh_mu64(th, L[0]) >> 16);
         int32_t x = SH_CX + ((A * sh_sin(tx)) >> 15), y = SH_CY - ((A * sh_sin(ty)) >> 15);
         int edge = k < n - k ? k : n - k, taper = n / 10;   /* the figure never quite closes: fade its two ends */
         if (k)
@@ -611,8 +611,8 @@ void sh_frame(sh_t *s, uint32_t dt)
     if (bt < blen) {
         int32_t t = (int32_t)(bt * FULL / blen), u = FULL - t;
         int32_t reach = s->home_t <= s->chord_t ? SH_R + 10 * 256 : SH_R;
-        int32_t rad = (int32_t)((int64_t)reach * (FULL - (int32_t)((int64_t)u * u >> 15)) >> 15);
-        uint32_t in = (uint32_t)(((int64_t)(s->home_t <= s->chord_t ? 10 : 6) * u * u) >> 30);
+        int32_t rad = (int32_t)(sh_m64(reach, FULL - (int32_t)(sh_m64(u, u) >> 15)) >> 15);
+        uint32_t in = (uint32_t)(sh_m64(sh_m64(s->home_t <= s->chord_t ? 10 : 6, u), u) >> 30);
         if (in && rad > 256)
             sh_annulus(&s->fb, SH_CX, SH_CY, rad, 110, SH_NEUTRAL, in);
     }
@@ -628,9 +628,9 @@ void sh_frame(sh_t *s, uint32_t dt)
             continue;
         }
         int32_t t = (int32_t)(((uint64_t)r->age << 15) / r->life), u = FULL - t;   /* Q15 */
-        int32_t ease = FULL - (int32_t)(((int64_t)u * u) >> 15);
-        int32_t rad = r->r0 + (int32_t)(((int64_t)(r->r1 - r->r0) * ease) >> 15);
-        uint32_t in = (uint32_t)(((int64_t)r->inten * u * u) >> 30);
+        int32_t ease = FULL - (int32_t)(sh_m64(u, u) >> 15);
+        int32_t rad = r->r0 + (int32_t)(sh_m64(r->r1 - r->r0, ease) >> 15);
+        uint32_t in = (uint32_t)(sh_m64(sh_m64(r->inten, u), u) >> 30);
         if (in)
             sh_annulus(&s->fb, r->x, r->y, rad, 90, r->slot, in);
     }
@@ -672,8 +672,9 @@ void sh_frame(sh_t *s, uint32_t dt)
             int32_t px = ax, py = ay;
             for (int k = 1; k <= 20; k++) {           /* a quadratic curve, in 20 steps */
                 int64_t t = k * 256 / 20, u = 256 - t;
-                int32_t qx = (int32_t)((u * u * ax + 2 * u * t * kx + t * t * bx) >> 16);
-                int32_t qy = (int32_t)((u * u * ay + 2 * u * t * ky + t * t * by) >> 16);
+                int64_t uu = sh_m64(u, u), ut = sh_m64(2 * u, t), tt = sh_m64(t, t);
+                int32_t qx = (int32_t)((sh_m64(uu, ax) + sh_m64(ut, kx) + sh_m64(tt, bx)) >> 16);
+                int32_t qy = (int32_t)((sh_m64(uu, ay) + sh_m64(ut, ky) + sh_m64(tt, by)) >> 16);
                 if (in)
                     sh_line(&s->fb, px, py, qx, qy, SH_NEUTRAL, in);
                 px = qx;

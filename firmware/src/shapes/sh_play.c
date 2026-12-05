@@ -440,7 +440,7 @@ static void along_down(sh_t *s, int key)
     if (p->pos >= count)
         return;
     uint32_t e = eighth_ms(s);
-    int32_t diff = (int32_t)(((int64_t)p->pt - (int64_t)sh_along_onset(s, p->pos) * 256) * (int32_t)e / 256);   /* ms; - early */
+    int32_t diff = (int32_t)(sh_m64((int64_t)p->pt - sh_m64(sh_along_onset(s, p->pos), 256), (int32_t)e) / 256);   /* ms; - early */
     if (p->level != SH_LEVEL_ANY && sh_pc(SH_KEY_LO + key) != sh_pc(sn[p->pos].note)) {
         band_miss(s);                                 /* a wrong note: the band steps back */
         return;
@@ -500,7 +500,7 @@ static void along_frame(sh_t *s, uint32_t dt)
         }
     p->pt = next;
     if (p->flow == SH_FLOW_GO)                        /* a note she let go by */
-        while (p->pos < count && (int64_t)(p->pt - sh_along_onset(s, p->pos) * 256) * e / 256 > 400) {
+        while (p->pos < count && sh_m64(p->pt - sh_along_onset(s, p->pos) * 256, e) / 256 > 400) {
             p->hit[p->pos++] = 3;
             p->missed++;
             band_miss(s);
@@ -788,7 +788,7 @@ static int32_t night_calm(const sh_t *s)              /* how awake the ring may 
 {
     const sh_play_t *p = &s->play;
     int total = lull_at(NLULL) * 256, prog = p->night_done ? 256 : (p->night_pass * 256 + (p->npos > 0 ? p->npos / (total / 256) : 0)) / NIGHT_PASSES;
-    return FULL - (int32_t)((int64_t)(FULL - FULL / 7) * prog / 256);
+    return FULL - (int32_t)(sh_m64(FULL - FULL / 7, prog) / 256);
 }
 
 /* ---- songs as shapes: each song's tune, as a path between the points it visits; her sky keeps the ones she's
@@ -1103,7 +1103,7 @@ uint8_t sh_play_guide(const sh_t *s, int key)
         if (!p->started || p->flow == SH_FLOW_WAIT)   /* waiting at the line: it breathes */
             return (uint8_t)hint;
         /* coming: lit as soon as it's next, brighter as it nears the line, like a falling note */
-        int32_t lead = (int32_t)((int64_t)(sh_along_onset(s, p->pos) * 256 - p->pt) * (int32_t)eighth_ms(s) / 256);
+        int32_t lead = (int32_t)(sh_m64(sh_along_onset(s, p->pos) * 256 - p->pt, (int32_t)eighth_ms(s)) / 256);
         return (uint8_t)(lead > 1500 ? 30 : lead < 0 ? 63 : 30 + 33 * (1500 - lead) / 1500);
     } else if (p->game == SH_GAME_SHAPES && !p->gone) {
         if (chord_keys_on(s))

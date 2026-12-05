@@ -2,6 +2,14 @@
 #include "sh_gfx.h"
 #include "sh_fix.h"
 
+#if defined(__GNUC__) || defined(__clang__)
+#define SH_NOINLINE __attribute__((noinline))
+#else
+#define SH_NOINLINE
+#endif
+SH_NOINLINE int64_t sh_m64(int64_t a, int64_t b) { return a * b; }      /* (sh_fix.h: why out of line) */
+SH_NOINLINE uint64_t sh_mu64(uint64_t a, uint64_t b) { return a * b; }
+
 void sh_fb_clear(sh_fb_t *fb)
 {
     for (int i = 0; i < SH_W * SH_H; i++)
@@ -87,11 +95,11 @@ static void line(sh_fb_t *fb, int32_t x0, int32_t y0, int32_t x1, int32_t y1, ui
         t = y0; y0 = y1; y1 = t;
         dx = -dx; dy = -dy;
     }
-    int32_t grad = dx == 0 ? 0 : (int32_t)(((int64_t)dy * 65536) / dx);   /* dy/dx, Q16 */
+    int32_t grad = dx == 0 ? 0 : (int32_t)(sh_m64(dy, 65536) / dx);   /* dy/dx, Q16 */
     int32_t xa = (x0 + 128) >> 8, xb = (x1 + 128) >> 8;
     for (int32_t xi = xa; xi <= xb; xi++) {
         int32_t xc = xi * 256 + 128 - x0;
-        int32_t y = y0 + (int32_t)(((int64_t)grad * xc) >> 16) - 128;   /* the line's y, against pixel centres */
+        int32_t y = y0 + (int32_t)(sh_m64(grad, xc) >> 16) - 128;   /* the line's y, against pixel centres */
         int32_t yi = y >> 8;
         uint32_t f = (uint32_t)(y & 255);
         if (steep) {
@@ -147,7 +155,7 @@ void sh_annulus(sh_fb_t *fb, int32_t cx, int32_t cy, int32_t r, int32_t hw, uint
     int32_t ro = r + hw + 256, ri = r - hw - 256;     /* the band where coverage can be above 0 */
     for (int32_t y = sh_clamp((cy - ro) >> 8, 0, SH_H - 1); y <= sh_clamp((cy + ro) >> 8, 0, SH_H - 1); y++) {
         int32_t dy = y * 256 + 128 - cy;
-        int64_t o2 = (int64_t)ro * ro - (int64_t)dy * dy, i2 = ri > 0 ? (int64_t)ri * ri - (int64_t)dy * dy : -1;
+        int64_t o2 = sh_m64(ro, ro) - sh_m64(dy, dy), i2 = ri > 0 ? sh_m64(ri, ri) - sh_m64(dy, dy) : -1;
         if (o2 < 0)
             continue;
         int32_t xo = (int32_t)sh_isqrt((uint32_t)o2);
@@ -175,7 +183,7 @@ void sh_fill_convex(sh_fb_t *fb, const int32_t *x, const int32_t *y, int n, uint
         for (int i = 0; i < n; i++) {
             int32_t ax = x[i], ay = y[i], bx = x[(i + 1) % n], by = y[(i + 1) % n];
             if ((ay <= yc && by > yc) || (by <= yc && ay > yc)) {
-                int32_t xi = ax + (int32_t)(((int64_t)(bx - ax) * (yc - ay)) / (by - ay));
+                int32_t xi = ax + (int32_t)(sh_m64(bx - ax, yc - ay) / (by - ay));
                 lo = xi < lo ? xi : lo;
                 hi = xi > hi ? xi : hi;
             }
@@ -209,8 +217,8 @@ void sh_ellipse(sh_fb_t *fb, int32_t cx, int32_t cy, int32_t rx, int32_t ry, uin
     int32_t rmin = rx < ry ? rx : ry;
     for (int32_t y = sh_clamp((cy - ry - 256) >> 8, 0, SH_H - 1); y <= sh_clamp((cy + ry + 256) >> 8, 0, SH_H - 1); y++)
         for (int32_t x = sh_clamp((cx - rx - 256) >> 8, 0, SH_W - 1); x <= sh_clamp((cx + rx + 256) >> 8, 0, SH_W - 1); x++) {
-            int64_t u = (int64_t)(x * 256 + 128 - cx) * 65536 / rx, v = (int64_t)(y * 256 + 128 - cy) * 65536 / ry;
-            int64_t n = (int64_t)isqrt64((uint64_t)(u * u + v * v));   /* 65536 on the edge */
+            int64_t u = sh_m64(x * 256 + 128 - cx, 65536) / rx, v = sh_m64(y * 256 + 128 - cy, 65536) / ry;
+            int64_t n = (int64_t)isqrt64((uint64_t)(sh_m64(u, u) + sh_m64(v, v)));   /* 65536 on the edge */
             int32_t cov = sh_clamp((int32_t)(((65536 - n) * rmin) >> 16) + 128, 0, 256);   /* px inside the edge */
             if (!cov)
                 continue;
