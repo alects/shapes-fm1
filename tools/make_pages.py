@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Make Shapes' site for GitHub Pages (https://OWNER.github.io/REPO/; FoMni's generator):
+"""Make Shapes' site for GitHub Pages (https://alects.github.io/shapes-fm1/; FoMni's generator):
 
   index.html                    what FoMni-1 is, how it plays, and the ways in: try, install, download, source
   img/                          screenshots (docs/img)
@@ -26,7 +26,7 @@ SRC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SRC / "web"))
 from make_site import product_of, strip_module  # noqa: E402  (Felucca's: the package format)
 
-REPO = "https://github.com/" + __import__("os").environ.get("GITHUB_REPOSITORY", "OWNER/shapes-fm1")
+REPO = "https://github.com/" + __import__("os").environ.get("GITHUB_REPOSITORY", "alects/shapes-fm1")
 
 LANDING = """<!doctype html>
 <html lang="en">

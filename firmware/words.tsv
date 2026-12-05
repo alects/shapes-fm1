@@ -1,7 +1,7 @@
 # Shapes' words for the screen reader (fm1-reader): the screen's text <TAB> what to say. "#" a number, "*" a
 # word left out. tools/gen_words.py makes web/words/<id>.json and the link the FM-1 sends (none until a
 # "# url:" line names where the site publishes them).
-# url: https://OWNER.github.io/shapes-fm1/words/
+# url: https://alects.github.io/shapes-fm1/words/
 Db	D flat
 Eb	E flat
 Ab	A flat
